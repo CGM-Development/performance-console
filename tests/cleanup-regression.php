@@ -90,8 +90,8 @@ $check( 'worked in windows', $job( 'orphan_postmeta' )['steps'] >= 3, true );
 
 PFC_Cleanup::queue( array( 'action_scheduler_done', 'action_scheduler_logs' ) );
 $run();
-$check( 'old finished jobs removed, pending and recent kept', $db->get_col( 'SELECT action_id FROM wp_actionscheduler_actions ORDER BY action_id' ), array( 3, 4 ) );
-$check( 'their logs and orphan logs removed', $db->get_col( 'SELECT log_id FROM wp_actionscheduler_logs ORDER BY log_id' ), array( 3 ) );
+$check( 'old finished jobs removed, pending and recent kept', array_map( 'intval', $db->get_col( 'SELECT action_id FROM wp_actionscheduler_actions ORDER BY action_id' ) ), array( 3, 4 ) );
+$check( 'their logs and orphan logs removed', array_map( 'intval', $db->get_col( 'SELECT log_id FROM wp_actionscheduler_logs ORDER BY log_id' ) ), array( 3 ) );
 
 PFC_Cleanup::queue( array( 'expired_transients' ) );
 $run();
