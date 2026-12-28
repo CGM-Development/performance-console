@@ -57,14 +57,17 @@ final class PFC_Profiler {
     }
 
     private static function register_hook_timers() {
-        $timed = array( 'init','wp_loaded','parse_request','send_headers','parse_query','pre_get_posts','wp','template_redirect','wp_head','wp_footer' );
-        if ( defined( 'PFC_PAGE_CAPTURE' ) && PFC_PAGE_CAPTURE && class_exists( 'PFC_Page_Capture' ) ) {
-            // 3.7.0 Slow admin page: also time the admin screen's hooks.
-            $timed = array_merge( $timed, PFC_Page_Capture::admin_hooks(), array( 'plugins_loaded', 'setup_theme', 'after_setup_theme', 'shutdown' ) );
-        }
-        foreach ( array_unique( $timed ) as $hook ) {
+        foreach ( array( 'init','wp_loaded','parse_request','send_headers','parse_query','pre_get_posts','wp','template_redirect','wp_head','wp_footer' ) as $hook ) {
             add_action( $hook, array( __CLASS__, 'hook_start' ), PHP_INT_MIN );
             add_action( $hook, array( __CLASS__, 'hook_stop' ), PHP_INT_MAX );
+        }
+        if ( defined( 'PFC_PAGE_CAPTURE' ) && PFC_PAGE_CAPTURE && class_exists( 'PFC_Page_Capture' ) ) {
+            // 3.7.1 Slow admin page: the admin screen's hooks. Some are filters, so
+            // the value-passing timers are used: they return what they receive.
+            foreach ( array_diff( array_merge( PFC_Page_Capture::admin_hooks(), array( 'plugins_loaded', 'setup_theme', 'after_setup_theme', 'shutdown' ) ), array( 'parse_query', 'pre_get_posts' ) ) as $hook ) {
+                add_filter( $hook, array( __CLASS__, 'filter_start' ), PHP_INT_MIN );
+                add_filter( $hook, array( __CLASS__, 'filter_stop' ), PHP_INT_MAX );
+            }
         }
         if ( defined( 'PFC_SAVE_DIAGNOSTIC' ) && PFC_SAVE_DIAGNOSTIC ) {
             add_action( 'wp_after_insert_post', array( __CLASS__, 'record_saved_post' ), PHP_INT_MAX, 2 );
