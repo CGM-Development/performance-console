@@ -35,7 +35,7 @@ function is_wp_error( $v ) { return $v instanceof WP_Error; }
 function wp_timezone() { return new DateTimeZone( 'UTC' ); }
 function wp_list_pluck( $a, $k ) { return array_column( $a, $k ); }
 function wp_delete_post( $id ) { $GLOBALS['wpdb']->pdo->exec( 'DELETE FROM wp_posts WHERE ID=' . (int) $id ); return true; }
-class WP_Error { public function __construct( public $c = '', public $m = '' ) {} public function get_error_message() { return $this->m; } }
+class WP_Error { public $c; public $m; public function __construct( $c = '', $m = '' ) { $this->c = $c; $this->m = $m; } public function get_error_message() { return $this->m; } }
 class PFC_Database_Repair { public static $left = 1200; public static function delete_expired_transient_rows( $n ) { $d = min( $n, self::$left ); self::$left -= $d; return $d; } }
 
 final class FakeWpdb {
