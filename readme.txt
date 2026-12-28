@@ -4,7 +4,7 @@ Tags: performance, database, query, profiler, diagnostics, slow queries
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.2.1
+Stable tag: 3.7.0
 License: GPLv2 or later
 
 Production-oriented WordPress diagnostics and remediation with database integrity/schema checks, slow-query attribution, plugin fault analysis, cron/cache/server inspection, RUM and production safety gates.
@@ -29,6 +29,39 @@ Deep signed route profiles provide normalized query fingerprints, duplicate/N+1 
 6. Create and verify a Performance Console database backup before schema/index/repair operations. Large maintenance operations can be run from the guided wp-admin workflow or WP-CLI; CLI remains preferable for the largest tables.
 
 == Changelog ==
+
+= 3.7.0 =
+* New: Clean up screen. Removes data that slows a large site down, in the background and in small steps, pausing by itself while the server is busy (load average above CPU cores × 1.5 by default).
+* Safe tasks: expired temporary data, leftover expiry records, finished Action Scheduler jobs and their logs, metadata and category links whose post, comment, term or user is gone, old editing locks, abandoned auto-drafts, old spam and trashed comments. "Clean everything that is safe" runs them one after another; they can also run once a day at a quiet hour.
+* Tasks to check first: embed caches, revisions beyond the newest 10 per post, and trash older than 30 days.
+* Large tables are scanned in primary-key windows, so a clean-up costs the same on a 30-million-row wp_postmeta as on a small one. Clearing expired temporary data no longer runs a full scan after every 1,000 rows.
+* New: "What fills wp_postmeta", a read-only background report of the largest metadata keys, who writes them and how many rows are recent.
+* New: tables and metadata keys of plugins that are not active can be removed after a typed confirmation. They are exported to a verified private backup first, and nothing is removed if that fails. A one-table export never authorizes other repairs.
+* New: Slow admin page profiler (Profiling). It measures one visit to a wp-admin page and shows database time by plugin, the slowest hooks, callbacks and queries, and outbound requests.
+* New MCP tools: pfc_cleanup_status, pfc_page_profiles, pfc_meta_report_start (scan access), pfc_cleanup_start and pfc_cleanup_stop (write access; tasks to check first need confirmed: true).
+* New WP-CLI commands: `wp performance cleanup [<task>...] [--all-safe] [--with-review]`, `wp performance cleanup-status`, `wp performance postmeta-report`.
+
+= 3.6.0 =
+* Early warnings (Performance > Database): notices unused space, fast-growing tables, very large options, options that are rewritten constantly, a lost object cache, data of inactive plugins, finished background tasks piling up, long transactions, unfinished backups and a disk that is filling up. Quick checks run hourly; table sizes are recorded once a day.
+* Shows what is in the options table and which plugin writes to it most. Names and sizes only, never values.
+* Optional email for new warnings and optional daily clean-up of expired temporary data. Both are off until you switch them on.
+* Rebuilding a table now keeps the site online, stops within 5 seconds if the table is in use, and checks open transactions and disk space first.
+* Fix: Delete Expired Transients only cleared the object cache when one was active, so the database rows stayed. It now removes the rows.
+* Fix: an incident that was seen a second time got a date as its status and disappeared from the Incidents list. Affected incidents are restored on update.
+* Fix: a small table with a lot of unused space was not offered for a rebuild, and warnings about several tables overwrote each other.
+* Adds two small tables (schema 3.6.0), `wp performance growth` and a growth summary in the MCP diagnostics.
+
+= 3.5.0 =
+* MCP-only Bearer keys, Claude setup, expanded MCP handshake protocol negotiation and connection tests.
+
+= 3.4.1 =
+* Redesigned MCP settings, account management, connection details and searchable activity history.
+
+= 3.4.0 =
+* Manage MCP activation, users, credentials, connection tests and recent activity under Performance > MCP server.
+
+= 3.3.0 =
+* Adds an opt-in MCP endpoint, paginated redacted findings, optional standard scans and previewed Heartbeat changes. See MCP.md.
 
 = 3.2.1 =
 * Refine all eight admin views with clearer workflows, concise evidence disclosures, local navigation, and more accurate remediation guidance.

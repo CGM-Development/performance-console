@@ -18,6 +18,7 @@ final class PFC_Scanner {
         PFC_Cache_Health::generate_issues( $cache );
         PFC_Frontend_Health::generate_issues( $frontend );
         PFC_Regression::generate_issues( $regression );
+        PFC_Growth::check( false, true );
         $observed_incidents = PFC_Utils::collected_incidents();
         PFC_Utils::end_issue_collection();
 

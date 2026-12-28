@@ -561,7 +561,7 @@ final class PFC_Admin {
 
     public static function page() {
         self::cap(); global $wpdb;
-        $allowed_views = array( 'overview', 'findings', 'database', 'profiling', 'monitoring', 'system', 'optimize', 'cache' );
+        $allowed_views = array( 'overview', 'findings', 'database', 'cleanup', 'profiling', 'monitoring', 'system', 'optimize', 'cache' );
         $active_view = sanitize_key( wp_unslash( $_GET['view'] ?? 'overview' ) );
         if ( ! in_array( $active_view, $allowed_views, true ) ) { $active_view = 'overview'; }
         // Version-checked: a report cached by an older release is discarded rather
@@ -625,9 +625,10 @@ final class PFC_Admin {
         </header>
         <div class="pfc-suite-nav-wrap">
         <nav class="pfc-suite-nav" aria-label="<?php esc_attr_e( 'Performance Console sections', 'performance-console' ); ?>">
-            <?php foreach ( array( 'overview' => array( 'dashicons-dashboard', __( 'Overview', 'performance-console' ) ), 'findings' => array( 'dashicons-warning', __( 'Incidents', 'performance-console' ) ), 'database' => array( 'dashicons-database', __( 'Database', 'performance-console' ) ), 'profiling' => array( 'dashicons-chart-area', __( 'Profiling', 'performance-console' ) ), 'monitoring' => array( 'dashicons-chart-line', __( 'Monitoring', 'performance-console' ) ), 'system' => array( 'dashicons-admin-tools', __( 'System', 'performance-console' ) ), 'optimize' => array( 'dashicons-superhero', __( 'Optimize', 'performance-console' ) ), 'cache' => array( 'dashicons-performance', __( 'Cache & Redis', 'performance-console' ) ) ) as $view_slug => $view_meta ): ?>
+            <?php foreach ( array( 'overview' => array( 'dashicons-dashboard', __( 'Overview', 'performance-console' ) ), 'findings' => array( 'dashicons-warning', __( 'Incidents', 'performance-console' ) ), 'database' => array( 'dashicons-database', __( 'Database', 'performance-console' ) ), 'cleanup' => array( 'dashicons-trash', __( 'Clean up', 'performance-console' ) ), 'profiling' => array( 'dashicons-chart-area', __( 'Profiling', 'performance-console' ) ), 'monitoring' => array( 'dashicons-chart-line', __( 'Monitoring', 'performance-console' ) ), 'system' => array( 'dashicons-admin-tools', __( 'System', 'performance-console' ) ), 'optimize' => array( 'dashicons-superhero', __( 'Optimize', 'performance-console' ) ), 'cache' => array( 'dashicons-performance', __( 'Cache & Redis', 'performance-console' ) ) ) as $view_slug => $view_meta ): ?>
             <a href="<?php echo esc_url( admin_url( 'admin.php?page=pfc&view=' . $view_slug ) . '#' . $view_slug ); ?>" data-pfc-tab="<?php echo esc_attr( $view_slug ); ?>"<?php echo $active_view === $view_slug ? ' aria-current="page"' : ''; ?>><span class="dashicons <?php echo esc_attr( $view_meta[0] ); ?>" aria-hidden="true"></span><?php echo esc_html( $view_meta[1] ); ?><?php if ( 'findings' === $view_slug ): ?> <span class="pfc-nav-count"><?php echo esc_html( $open_issue_total > 999 ? '999+' : (string) $open_issue_total ); ?></span><?php endif; ?></a>
             <?php endforeach; ?>
+            <a href="<?php echo esc_url( admin_url( 'admin.php?page=pfc-mcp' ) ); ?>"><span class="dashicons dashicons-admin-plugins" aria-hidden="true"></span>MCP</a>
         </nav>
         <span class="pfc-suite-nav__overflow" aria-hidden="true"><span class="dashicons dashicons-arrow-right-alt2"></span></span>
         </div>
@@ -692,9 +693,13 @@ final class PFC_Admin {
         </section>
         <?php endif; ?>
 
+        <?php if ( 'cleanup' === $active_view && class_exists( 'PFC_Cleanup' ) ): ?>
+        <section class="pfc-view" data-pfc-view="cleanup" id="pfc-view-cleanup"><?php PFC_Cleanup::render(); ?></section>
+        <?php endif; ?>
+
         <?php if ( 'database' === $active_view ): ?>
         <section class="pfc-view" data-pfc-view="database" id="pfc-view-database">
-        <div class="pfc-view-heading"><h2>Database integrity and repair</h2><p>Back up the database, resolve blocking InnoDB transactions, and apply guarded repairs from one place.</p></div>
+        <div class="pfc-view-heading"><h2>Database integrity and repair</h2><p>See what is growing and why, back up the database, and apply guarded repairs from one place.</p></div>
         <?php if ( $repair_result ): ?><div class="notice <?php echo ! empty( $repair_result['ok'] ) ? 'notice-success' : 'notice-error'; ?> inline"><p><strong>Database repair:</strong> <?php echo esc_html( $repair_result['message'] ?? ( ! empty( $repair_result['ok'] ) ? 'Completed.' : 'Failed.' ) ); ?><?php if('pfc_innodb_busy'===($repair_result['error_code']??'')): ?> <a href="#innodb-transaction-manager"><strong>Open InnoDB Transaction Manager</strong></a><?php endif; ?></p></div><?php endif; ?>
         <?php if ( $backup_notice ): ?><div class="notice <?php echo ! empty( $backup_notice['ok'] ) ? 'notice-success' : 'notice-error'; ?> inline"><p><strong>Database backup:</strong> <?php echo esc_html( $backup_notice['message'] ?? '' ); ?></p></div><?php delete_transient( 'pfc_backup_notice_' . get_current_user_id() ); endif; ?>
         <?php if ( $repair_result && 'innodb_recovery_preflight' === ( $repair_result['action'] ?? '' ) && ! empty( $repair_result['ok'] ) ): ?>
@@ -709,6 +714,8 @@ final class PFC_Admin {
         <?php if(!empty($repair_result['commands'])): ?><details><summary>Reviewed commands / CLI</summary><div><?php foreach($repair_result['commands'] as $label=>$command): ?><p><strong><?php echo esc_html(str_replace('_',' ',$label)); ?>:</strong><br><code><?php echo esc_html($command); ?></code></p><?php endforeach; ?></div></details><?php endif; ?>
         <?php if(!empty($repair_result['indexes'])): ?><details><summary>Index inventory</summary><div><table class="widefat striped"><thead><tr><th>Index</th><th>Type</th><th>Unique</th><th>Columns</th></tr></thead><tbody><?php foreach($repair_result['indexes'] as $idx): ?><tr><td><code><?php echo esc_html($idx['name']); ?></code></td><td><?php echo esc_html($idx['type']); ?></td><td><?php echo !empty($idx['unique'])?'yes':'no'; ?></td><td><?php echo esc_html(implode(', ',(array)$idx['columns'])); ?></td></tr><?php endforeach; ?></tbody></table></div></details><?php endif; ?>
         </div><?php endif; ?>
+
+        <?php PFC_Growth::render(); ?>
 
         <?php if ( isset( $_GET['scanned'] ) ): ?><div class="notice notice-success inline" role="status"><p>Deep database scan completed. Review the refreshed repair plan and backup requirements.</p></div><?php endif; ?>
         <div class="pfc-actions pfc-database-actions">
@@ -839,7 +846,8 @@ final class PFC_Admin {
         <?php if ( 'profiling' === $active_view ): ?>
         <section class="pfc-view" data-pfc-view="profiling" id="pfc-view-profiling">
         <div class="pfc-view-heading"><h2>Request profiling</h2><p>Measure one real editor save or a public page, then compare PHP, database, plugin, hook, and outbound-request time. Results are diagnostic samples, not production-wide averages.</p></div>
-        <nav class="pfc-local-nav" aria-label="Profiling sections"><a href="#save-profiling">Slow Save</a><a href="#deep-route-profiler">Deep Route</a><a href="#plugin-impact-test">Plugin Impact</a><a href="#recent-request-samples">Recent Samples</a><a href="#captured-queries">Queries</a></nav>
+        <nav class="pfc-local-nav" aria-label="Profiling sections"><a href="#admin-page-profiling">Slow Admin Page</a><a href="#save-profiling">Slow Save</a><a href="#deep-route-profiler">Deep Route</a><a href="#plugin-impact-test">Plugin Impact</a><a href="#recent-request-samples">Recent Samples</a><a href="#captured-queries">Queries</a></nav>
+        <?php if ( class_exists( 'PFC_Page_Capture' ) ) { PFC_Page_Capture::render(); } ?>
         <h2 id="save-profiling">Slow Save Profiler</h2>
         <?php if ( $save_capture_notice ): ?><div class="notice <?php echo ! empty( $save_capture_notice['ok'] ) ? 'notice-success' : 'notice-error'; ?> inline" role="status"><p><?php echo esc_html( $save_capture_notice['message'] ?? '' ); ?></p></div><?php endif; ?>
         <div class="pfc-box pfc-save-capture<?php echo $save_capture_status ? ' is-armed' : ''; ?>">

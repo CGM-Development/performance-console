@@ -1,0 +1,86 @@
+.pcm.wrap{--ink:#19233b;--sub:#56647d;--line:#e2e6ef;--purple:#5946d2;max-width:1380px;margin:26px auto 60px;padding:0 clamp(14px,2.2vw,36px) 0 clamp(0px,1vw,18px);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+.pcm *{box-sizing:border-box}
+.pcm [hidden]{display:none!important}
+.pcm a{color:var(--purple);font-weight:600;text-decoration:none}
+.pcm a:hover{text-decoration:underline}
+.pcm .pcm-head,.pcm .pcm-card,.pcm dialog{background:#fff;border:1px solid var(--line);box-shadow:0 2px 5px #17244205,0 6px 20px #17244203;border-radius:14px;min-width:0}
+.pcm .pcm-head{margin-bottom:20px}
+.pcm-bar,.pcm-title,.pcm-row,.pcm-person,.pcm-actions,.pcm-credential,.pcm-copy,.pcm-choice,.pcm [data-op=update]{display:flex;align-items:center;gap:12px}
+.pcm-bar{padding:22px 26px 14px;gap:15px}
+.pcm-logo,.pcm-person>.dashicons{display:grid;place-items:center;border-radius:12px;flex:none;background:#efedff;color:var(--purple);width:46px;height:46px}
+.pcm .pcm-logo .dashicons{font-size:26px;width:26px;height:26px}
+.pcm a.pcm-back{display:block;color:var(--sub);font-size:12px}
+.pcm.wrap h1{font:700 26px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.8px;margin:1px 0 0;padding:0;color:var(--ink)}
+.pcm .pcm-badge{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:5px 12px;border-radius:20px;color:#55647b;background:#eff2f7;margin-left:auto}
+.pcm-badge:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pcm .pcm-badge.on{color:#067760;background:#e2f7f0}
+.pcm-head nav{display:flex;gap:24px;margin:0 25px}
+.pcm-head nav a{display:flex;gap:8px;align-items:center;padding:13px 3px;color:var(--sub);border-bottom:3px solid transparent;font-size:14px}
+.pcm-head nav a:hover,.pcm-head nav a[aria-current=page]{color:var(--purple);border-color:var(--purple);text-decoration:none}
+.pcm-head nav .dashicons,.pcm button .dashicons{font-size:18px;width:18px;height:18px}
+.pcm-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:20px;align-items:start}
+.pcm .pcm-card,.pcm dialog{padding:24px;margin:0}
+.pcm dialog{margin:auto;width:min(470px,94vw);max-height:90vh;color:var(--ink);box-shadow:0 22px 65px #14234629}
+.pcm dialog::backdrop{background:#14203d73}
+.pcm h2{font-size:19px;font-weight:650;line-height:1.35;letter-spacing:-.35px;margin:0;color:var(--ink)}
+.pcm p,.pcm small{font-size:14px;line-height:1.55;color:var(--sub);overflow-wrap:anywhere}
+.pcm p{margin:8px 0 20px}
+.pcm small{display:block;font-size:13px;font-weight:400;margin-top:3px}
+.pcm label{display:block;font-weight:600;margin:16px 0}
+.pcm :is(input:not([type=checkbox]),select,textarea){font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);padding:9px 12px;display:block;width:100%;max-width:none;min-width:0;margin:6px 0 0;min-height:42px;border:1px solid #c9d0de;box-shadow:none;border-radius:8px;background-color:white}
+.pcm select{padding-right:34px}
+.pcm :is(input,select,button,a,textarea,summary):focus-visible{outline:3px solid #9183f8;outline-offset:2px}
+.pcm button,.pcm a.pcm-link{display:inline-flex;justify-content:center;align-items:center;gap:7px;font:600 13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#4435ad;border:1px solid #d1d3e7;border-radius:8px;padding:9px 15px;min-height:40px;cursor:pointer;background:white;text-decoration:none}
+.pcm button:hover,.pcm a.pcm-link:hover{background:#f4f3ff;border-color:#a49ae7}
+.pcm button.primary{color:white;background:var(--purple);border-color:var(--purple)}
+.pcm button.primary:hover{background:#4635b7}
+.pcm button:disabled{opacity:.6;cursor:wait}
+.pcm button.danger{color:#ae2941;border-color:#ebcbd0}
+.pcm button.danger:hover{background:#fff2f5}
+.pcm .pcm-setting{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:20px 0;margin:0;border-top:1px solid var(--line)}
+.pcm .pcm-setting strong{font-size:15px}
+.pcm .pcm-switch{width:44px;height:24px;position:relative;flex:none}
+.pcm .pcm-switch input[role=switch]{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;z-index:1;cursor:pointer}
+.pcm-switch>span{position:absolute;inset:0;border-radius:24px;background:#8995ab}
+.pcm-switch>span:after{content:"";width:18px;height:18px;position:absolute;top:3px;left:3px;border-radius:50%;background:white;box-shadow:0 1px 3px #14163224}
+.pcm-switch input:checked+span{background:var(--purple)}
+.pcm-switch input:checked+span:after{left:23px}
+.pcm-switch input:focus-visible+span{outline:3px solid #afa7fa;outline-offset:3px}
+.pcm-switch input:disabled+span{opacity:.55}
+.pcm [data-op=settings] button{margin-top:6px}
+.pcm aside h2{margin-bottom:14px}
+.pcm a.pcm-step{display:flex;align-items:center;gap:11px;padding:14px 0;border-top:1px solid var(--line);color:var(--ink);font-weight:500}
+.pcm-step:after{content:"›";margin-left:auto;font-size:18px;color:#738099}
+.pcm-step span{background:#eff2f7;color:var(--sub);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;flex:none}
+.pcm-step span.done{background:#def7ef;color:#067760}
+.pcm-actions,.pcm-row,.pcm [data-op=update]{flex-wrap:wrap}
+.pcm-title,.pcm-row,.pcm-actions{justify-content:space-between}
+.pcm-user{border-top:1px solid var(--line);padding:20px 0}
+.pcm-user:last-child{padding-bottom:0}
+.pcm-person{margin-right:auto;overflow-wrap:anywhere;min-width:0}
+.pcm-person>.dashicons{width:39px;height:39px;border-radius:50%}
+.pcm .pcm-row label,.pcm .pcm-row select,.pcm .pcm-copy input{margin:0}
+.pcm .pcm-row select{min-height:40px;padding-top:7px;padding-bottom:7px}
+.pcm .pcm-credential{background:#f6f8fc;padding:13px 16px;border-radius:9px;margin:14px 0 0;font-size:13px;overflow-wrap:anywhere}
+.pcm-credential .dashicons{color:var(--sub)}
+.pcm-credential button{margin-left:auto}
+.pcm-empty{text-align:center;background:#f6f8fc;border-radius:10px;padding:26px}
+.pcm .pcm-empty p{margin:6px 0}
+.pcm .pcm-choice{margin-top:18px;padding:4px;gap:3px;background:#eff1f7;border-radius:10px}
+.pcm .pcm-choice button{flex:1;border:0;color:var(--sub);background:transparent;padding:8px}
+.pcm .pcm-choice button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #19233b1c;color:var(--purple)}
+.pcm #pcm-cancel{font-size:22px;border:0;min-height:32px;padding:0 10px}
+.pcm #pcm-key{margin:12px 0}
+.pcm .pcm-copy button{flex:none}
+.pcm .pcm-copy input,.pcm #pcm-config{font:13px/1.65 Consolas,monospace;background:#f6f8fc}
+.pcm #pcm-config{background:#202b44;color:#eef2ff;border:0;margin:14px 0;resize:vertical}
+.pcm #connect dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
+.pcm #connect dt{color:var(--sub)}
+.pcm #connect dd{margin:0;font-weight:600;text-align:right}
+.pcm summary{border-top:1px solid var(--line);padding-top:18px;font-weight:600;color:var(--purple);cursor:pointer}
+.pcm #pcm-notice,.pcm #pcm-result:not(:empty),.pcm #pcm-form-error{padding:14px;border-radius:8px;background:#efedff;color:#392a9e}
+.pcm #pcm-result:empty{display:none}
+.pcm #pcm-form-error{background:#fff2f5;color:#9a1c2d}
+@media(max-width:1040px){.pcm-grid{grid-template-columns:1fr}.pcm-head nav{gap:14px}.pcm .pcm-row{justify-content:flex-start}}
+@media(max-width:782px){.pcm.wrap{margin:16px 0;padding:0 10px 0 0}.pcm .pcm-card,.pcm dialog{padding:17px}.pcm-bar{padding:16px;gap:10px}.pcm.wrap h1{font-size:21px}.pcm-logo{width:38px;height:38px}.pcm-head nav{display:grid;grid-template-columns:1fr 1.55fr;margin:0 12px 8px;gap:0}.pcm-head nav a{font-size:13px;gap:5px;padding:10px 2px}.pcm .pcm-row form,.pcm .pcm-row label,.pcm .pcm-row button{width:100%}.pcm .pcm-copy{flex-wrap:wrap}.pcm .pcm-credential{flex-wrap:wrap}.pcm .pcm-credential div{flex:1 1 60%}.pcm .pcm-credential button{margin-left:0}.pcm-title{flex-wrap:wrap}.pcm .pcm-setting{gap:12px}.pcm .pcm-actions{gap:10px}.pcm .pcm-badge{font-size:12px;padding:4px 8px}}
+@media(max-width:400px){.pcm-head nav .dashicons,.pcm-logo{display:none}}

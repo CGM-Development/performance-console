@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 final class PFC_DB {
-    const DB_VERSION = '3.1.0';
+    const DB_VERSION = '3.6.0';
     const LEGACY_TABLE_SUFFIXES = array( 'runs', 'queries', 'issues', 'metrics', 'changes', 'option_usage', 'backups' );
     const LEGACY_OPTION_PATTERNS = array( 'wpi\_%', '\_transient\_wpi\_%', '\_transient\_timeout\_wpi\_%' );
     const LEGACY_CRON_HOOK = 'wpi_daily_maintenance';
@@ -32,6 +32,7 @@ final class PFC_DB {
     public static function deactivate() {
         $ts = wp_next_scheduled( 'pfc_daily_maintenance' );
         if ( $ts ) { wp_unschedule_event( $ts, 'pfc_daily_maintenance' ); }
+        PFC_Growth::unschedule();
     }
 
     public static function maybe_upgrade() {
@@ -67,6 +68,16 @@ final class PFC_DB {
                     array( 'title' => 'WordPress core database column definition does not match core' )
                 );
                 delete_option( 'pfc_last_scan' );
+            }
+            // 3.6.0 reports unused space per table, with its cause. Close the old shared incident.
+            if ( '' !== $previous && version_compare( $previous, '3.6.0', '<' ) ) {
+                global $wpdb;
+                // Until 3.6.0 a finding that was seen again got a date as its status and vanished from every list.
+                $issues = PFC_Utils::table( 'issues' );
+                $recent = gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS );
+                $wpdb->query( $wpdb->prepare( "UPDATE {$issues} SET status=IF(last_seen >= %s,'open','resolved'),resolved_at=IF(last_seen >= %s,NULL,last_seen) WHERE status NOT IN ('open','observing','verifying','snoozed','resolved','accepted')", $recent, $recent ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                $wpdb->query( "UPDATE {$issues} SET first_seen=last_seen WHERE first_seen < '2000-01-01'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                $wpdb->update( PFC_Utils::table( 'issues' ), array( 'status' => 'resolved', 'resolved_at' => self::now_for_migration() ), array( 'title' => 'Table has substantial reclaimable/fragmented space' ) );
             }
         }
         add_action( 'pfc_daily_maintenance', array( __CLASS__, 'cleanup' ) );
@@ -300,6 +311,7 @@ final class PFC_DB {
             UNIQUE KEY uniq_attribution (bucket,metric,route_group,label),
             KEY bucket (bucket)
         ) {$charset};" );
+        PFC_Growth::install();
         if ( false === get_option( 'pfc_usage_started_at', false ) ) {
             add_option( 'pfc_usage_started_at', time(), '', false );
         }

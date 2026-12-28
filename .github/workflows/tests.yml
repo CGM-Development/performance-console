@@ -13,11 +13,12 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring
+          extensions: mbstring, pdo_sqlite
       - run: find includes mu-plugin tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: php -l performance-console.php
       - run: php -l uninstall.php
       - run: php tests/run.php
+      - run: php tests/cleanup-regression.php
   javascript:
     runs-on: ubuntu-latest
     steps:

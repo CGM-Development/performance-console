@@ -28,12 +28,16 @@ final class PFC_Callback_Profiler {
     private static $fired_hooks = array();
 
     public static function hooks() {
-        return array(
+        $hooks = array(
             'wp', 'template_redirect', 'wp_enqueue_scripts', 'wp_head', 'wp_footer',
             'the_content', 'pre_get_posts', 'bricks/frontend/render_data',
             'bricks/frontend/render_element', 'bricks/element/render',
             'bricks/posts/query_vars',
         );
+        if ( defined( 'PFC_PAGE_CAPTURE' ) && PFC_PAGE_CAPTURE && class_exists( 'PFC_Page_Capture' ) ) {
+            $hooks = array_values( array_unique( array_merge( $hooks, PFC_Page_Capture::admin_hooks(), array( 'init', 'wp_loaded' ) ) ) );
+        }
+        return $hooks;
     }
 
     public static function init() {

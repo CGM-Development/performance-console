@@ -20,9 +20,13 @@ final class PFC_Database_Backup {
 
     public static function table_name() { return PFC_Utils::table( 'backups' ); }
 
-    public static function create( $scope = 'wordpress' ) {
+    public static function create( $scope = 'wordpress', $only_table = '' ) {
         global $wpdb;
-        $scope = 'full' === sanitize_key( $scope ) ? 'full' : 'wordpress';
+        $scope = sanitize_key( $scope );
+        // 3.7.0: 'table' exports one table (Clean-up Centre backs up a table before removing it).
+        $scope = in_array( $scope, array( 'full', 'table' ), true ) ? $scope : 'wordpress';
+        if ( 'table' === $scope && '' === (string) $only_table ) { return new WP_Error( 'pfc_backup_table', 'No table was named for a single-table backup.' ); }
+        $GLOBALS['pfc_backup_only_table'] = 'table' === $scope ? (string) $only_table : '';
         $dir = self::storage_dir();
         if ( is_wp_error( $dir ) ) { return $dir; }
 
@@ -293,9 +297,11 @@ final class PFC_Database_Backup {
         return self::get( $id );
     }
 
-    public static function is_verified_recent( $id, $max_age = self::VERIFIED_MAX_AGE, $check_integrity = true ) {
+    public static function is_verified_recent( $id, $max_age = self::VERIFIED_MAX_AGE, $check_integrity = true, $allow_single_table = false ) {
         $backup = self::get( $id );
         if ( is_wp_error( $backup ) || 'verified' !== (string) $backup['status'] || empty( $backup['verified_at'] ) || empty( $backup['sha256'] ) ) { return false; }
+        // A one-table export never authorizes repairs of other tables.
+        if ( 'table' === (string) $backup['scope'] && ! $allow_single_table ) { return false; }
         $verified = strtotime( (string) $backup['verified_at'] . ' UTC' );
         if ( ! $verified || time() - $verified > max( 300, (int) $max_age ) ) { return false; }
         $path = self::validated_path( $backup );
@@ -383,6 +389,7 @@ final class PFC_Database_Backup {
             $name = (string) ( $row[0] ?? '' );
             $type = strtoupper( (string) ( $row[1] ?? 'BASE TABLE' ) );
             if ( 'wordpress' === $scope && 0 !== strpos( $name, $prefix ) ) { continue; }
+            if ( 'table' === $scope && $name !== (string) ( $GLOBALS['pfc_backup_only_table'] ?? '' ) ) { continue; }
             if ( 'VIEW' === $type ) { $views[] = $name; continue; }
             if ( 'BASE TABLE' === $type || '' === $type ) { $tables[] = $name; }
         }

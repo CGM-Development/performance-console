@@ -1,6 +1,6 @@
 <?php
 /** Performance Console early diagnostic/bootstrap sampler.
- * PFC Bootstrap Version: 2.8.0
+ * PFC Bootstrap Version: 2.9.0
  */
 if ( ! defined( 'ABSPATH' ) ) { return; }
 
@@ -65,6 +65,33 @@ if ( ! $pfc_deep && ! empty( $_COOKIE['pfc_capture_save'] ) ) {
     }
 }
 
+// 3.7.0: a page capture traces one administrator visit to one admin address (Slow admin page).
+$pfc_page_capture = false;
+if ( ! $pfc_deep && ! empty( $_COOKIE['pfc_capture_page'] ) && 'GET' === strtoupper( (string) ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) ) {
+    $pfc_secret = '' !== $pfc_secret ? $pfc_secret : (string) get_option( 'pfc_secret', '' );
+    $pfc_page_parts = explode( '|', sanitize_text_field( wp_unslash( $_COOKIE['pfc_capture_page'] ) ) );
+    if ( $pfc_secret && 5 === count( $pfc_page_parts ) ) {
+        list( $pfc_page_user, $pfc_page_expires, $pfc_page_id, $pfc_page_key, $pfc_page_sig ) = $pfc_page_parts;
+        $pfc_page_uri = (string) ( $_SERVER['REQUEST_URI'] ?? '' );
+        $pfc_page_query = array();
+        parse_str( (string) parse_url( $pfc_page_uri, PHP_URL_QUERY ), $pfc_page_query );
+        unset( $pfc_page_query['pfc_page_capture'], $pfc_page_query['_wpnonce'] );
+        ksort( $pfc_page_query );
+        $pfc_page_now_key = md5( strtolower( (string) strtok( $pfc_page_uri, '?' ) ) . '?' . http_build_query( $pfc_page_query ) );
+        if ( ctype_digit( $pfc_page_user ) && ctype_digit( $pfc_page_expires ) && (int) $pfc_page_expires >= time() && (int) $pfc_page_expires <= time() + 15 * MINUTE_IN_SECONDS
+            && 1 === preg_match( '/^[a-f0-9-]{36}$/i', $pfc_page_id ) && hash_equals( (string) $pfc_page_key, $pfc_page_now_key )
+            && hash_equals( hash_hmac( 'sha256', $pfc_page_user . '|' . $pfc_page_expires . '|' . $pfc_page_id . '|' . $pfc_page_key, $pfc_secret ), (string) $pfc_page_sig ) ) {
+            $pfc_page_capture = true;
+            $pfc_deep = true;
+            $pfc_probe_id = $pfc_page_id;
+            $GLOBALS['pfc_page_capture'] = array( 'id' => $pfc_page_id, 'user_id' => (int) $pfc_page_user );
+            $pfc_page_cookie = array( 'expires' => time() - HOUR_IN_SECONDS, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' );
+            if ( defined( 'COOKIE_DOMAIN' ) && COOKIE_DOMAIN ) { $pfc_page_cookie['domain'] = COOKIE_DOMAIN; }
+            setcookie( 'pfc_capture_page', '', $pfc_page_cookie );
+        }
+    }
+}
+
 $pfc_sample = false;
 if ( ! $pfc_deep ) {
     $pfc_runtime = get_option( 'pfc_runtime', array() );
@@ -76,6 +103,10 @@ if ( ! defined( 'PFC_SAMPLING_DECIDED' ) ) { define( 'PFC_SAMPLING_DECIDED', tru
 if ( ! $pfc_deep && ! $pfc_sample ) { return; }
 
 if ( $pfc_signed_diag && 'callbacks' === $pfc_callback_mode && ! defined( 'PFC_PHP_CALLBACK_DIAGNOSTIC' ) ) { define( 'PFC_PHP_CALLBACK_DIAGNOSTIC', true ); }
+if ( $pfc_page_capture ) {
+    if ( ! defined( 'PFC_PAGE_CAPTURE' ) ) { define( 'PFC_PAGE_CAPTURE', true ); }
+    if ( ! defined( 'PFC_PHP_CALLBACK_DIAGNOSTIC' ) ) { define( 'PFC_PHP_CALLBACK_DIAGNOSTIC', true ); }
+}
 if ( $pfc_deep && ! defined( 'PFC_DEEP_DIAGNOSTIC' ) ) { define( 'PFC_DEEP_DIAGNOSTIC', true ); }
 if ( $pfc_save_capture && ! defined( 'PFC_SAVE_DIAGNOSTIC' ) ) { define( 'PFC_SAVE_DIAGNOSTIC', true ); }
 if ( $pfc_sample && ! defined( 'PFC_SAMPLED_REQUEST' ) ) { define( 'PFC_SAMPLED_REQUEST', true ); }

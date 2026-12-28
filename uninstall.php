@@ -23,7 +23,7 @@ if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wp
     $pfc_backup_paths = array_merge( $pfc_backup_paths, (array) $wpdb->get_col( "SELECT file_path FROM `{$wpi_backups_table}` WHERE file_path <> ''" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 }
 
-foreach ( array( 'runs', 'queries', 'issues', 'metrics', 'changes', 'option_usage', 'backups', 'attribution' ) as $pfc_suffix ) {
+foreach ( array( 'runs', 'queries', 'issues', 'metrics', 'changes', 'option_usage', 'backups', 'attribution', 'mcp_activity', 'mcp_tokens', 'table_history', 'option_writes' ) as $pfc_suffix ) {
     $wpdb->query( "DROP TABLE IF EXISTS `{$wpdb->prefix}pfc_{$pfc_suffix}`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
     $wpdb->query( "DROP TABLE IF EXISTS `{$wpdb->prefix}wpi_{$pfc_suffix}`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 }
@@ -37,6 +37,8 @@ $wpi_transient_timeout_like = $wpdb->esc_like( '_transient_timeout_wpi_' ) . '%'
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s", $pfc_options_like, $pfc_transient_like, $pfc_transient_timeout_like, $wpi_options_like, $wpi_transient_like, $wpi_transient_timeout_like ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 wp_clear_scheduled_hook( 'pfc_daily_maintenance' );
+wp_clear_scheduled_hook( 'pfc_cleanup_tick' );
+wp_clear_scheduled_hook( 'pfc_cleanup_daily' );
 wp_clear_scheduled_hook( 'wpi_daily_maintenance' );
 
 if ( $pfc_backup_paths ) {

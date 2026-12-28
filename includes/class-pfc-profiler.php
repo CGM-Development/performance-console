@@ -57,7 +57,12 @@ final class PFC_Profiler {
     }
 
     private static function register_hook_timers() {
-        foreach ( array( 'init','wp_loaded','parse_request','send_headers','parse_query','pre_get_posts','wp','template_redirect','wp_head','wp_footer' ) as $hook ) {
+        $timed = array( 'init','wp_loaded','parse_request','send_headers','parse_query','pre_get_posts','wp','template_redirect','wp_head','wp_footer' );
+        if ( defined( 'PFC_PAGE_CAPTURE' ) && PFC_PAGE_CAPTURE && class_exists( 'PFC_Page_Capture' ) ) {
+            // 3.7.0 Slow admin page: also time the admin screen's hooks.
+            $timed = array_merge( $timed, PFC_Page_Capture::admin_hooks(), array( 'plugins_loaded', 'setup_theme', 'after_setup_theme', 'shutdown' ) );
+        }
+        foreach ( array_unique( $timed ) as $hook ) {
             add_action( $hook, array( __CLASS__, 'hook_start' ), PHP_INT_MIN );
             add_action( $hook, array( __CLASS__, 'hook_stop' ), PHP_INT_MAX );
         }

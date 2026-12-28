@@ -23,7 +23,7 @@ $wpdb = new class {
 };
 try {
     file_put_contents( $fixture_path, $contents );
-    $wpdb->backup = array( 'id' => 1, 'status' => 'verified', 'verified_at' => gmdate( 'Y-m-d H:i:s' ), 'sha256' => hash( 'sha256', $contents ), 'filename' => basename( $fixture_path ), 'file_path' => $fixture_path, 'size_bytes' => strlen( $contents ), 'tables_done' => 1, 'table_count' => 1, 'state_json' => json_encode( array( 'marker' => 'fixture-complete' ) ) );
+    $wpdb->backup = array( 'id' => 1, 'status' => 'verified', 'scope' => 'wordpress', 'verified_at' => gmdate( 'Y-m-d H:i:s' ), 'sha256' => hash( 'sha256', $contents ), 'filename' => basename( $fixture_path ), 'file_path' => $fixture_path, 'size_bytes' => strlen( $contents ), 'tables_done' => 1, 'table_count' => 1, 'state_json' => json_encode( array( 'marker' => 'fixture-complete' ) ) );
     $intact = PFC_Database_Backup::is_verified_recent( 1 );
     file_put_contents( $fixture_path, 'x' . substr( $contents, 1 ) );
     $changed = PFC_Database_Backup::is_verified_recent( 1 );

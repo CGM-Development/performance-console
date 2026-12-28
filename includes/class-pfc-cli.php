@@ -26,6 +26,38 @@ final class PFC_CLI {
         WP_CLI::success( 'Database backup completed and verified.' );
     }
 
+    /**
+     * Clean-up Centre: run tasks to the end in this process. ## OPTIONS [<task>...] [--all-safe] [--with-review]
+     * Tasks: see `wp performance cleanup-status`. Review tasks (old revisions, old trash, embed caches) must be named.
+     */
+    public function cleanup( $args, $assoc ) {
+        $tasks = ! empty( $assoc['all-safe'] ) ? PFC_Cleanup::safe_tasks( ! empty( $assoc['with-review'] ) ) : array_map( 'sanitize_key', (array) $args );
+        if ( ! $tasks ) { WP_CLI::error( 'Name a task or pass --all-safe.' ); }
+        $queued = PFC_Cleanup::queue( $tasks );
+        if ( is_wp_error( $queued ) ) { WP_CLI::error( $queued->get_error_message() ); }
+        PFC_Cleanup::drain( static function ( $job ) { WP_CLI::log( sprintf( '%-28s %-8s removed %s  %s', $job['task'], $job['status'], number_format_i18n( (int) $job['removed'] ), (string) $job['message'] ) ); } );
+        foreach ( PFC_Cleanup::status()['jobs'] as $job ) {
+            if ( in_array( $job['id'], $queued, true ) ) { WP_CLI::log( sprintf( '%-28s %-8s removed %s', $job['task'], $job['status'], number_format_i18n( (int) $job['removed'] ) ) ); }
+        }
+        WP_CLI::success( 'Clean-up finished.' );
+    }
+
+    /** Clean-up tasks, jobs, server load and the wp_postmeta report. */
+    public function cleanup_status() {
+        $status = PFC_Cleanup::status();
+        $status['tasks'] = PFC_Cleanup::tasks();
+        $status['postmeta_report'] = PFC_Cleanup::report_rows( 40 );
+        $status['leftover_tables'] = PFC_Cleanup::leftover_tables();
+        WP_CLI::log( wp_json_encode( $status, JSON_PRETTY_PRINT ) );
+    }
+
+    /** Read what fills wp_postmeta (read-only, in windows). */
+    public function postmeta_report() {
+        PFC_Cleanup::queue( array( 'meta_report' ) );
+        PFC_Cleanup::drain();
+        WP_CLI::log( wp_json_encode( PFC_Cleanup::report_rows( 60 ), JSON_PRETTY_PRINT ) );
+    }
+
     /** List Performance Console-managed database backups. */
     public function database_backups() {
         $rows = PFC_Database_Backup::list_backups( 50 );
@@ -496,6 +528,17 @@ final class PFC_CLI {
         WP_CLI::log( 'Autoloaded: ' . $summary['count'] . ' options, ' . size_format( $summary['bytes'] ) . ' of a ' . size_format( $summary['budget_bytes'] ) . ' budget (' . $summary['bytes_ratio'] . 'x).' );
         if ( $summary['over_bytes'] || $summary['over_count'] ) { WP_CLI::warning( 'The autoload footprint is over budget.' ); }
         if ( $offenders ) { WP_CLI\Utils\format_items( 'table', $offenders, array( 'option_name','bytes','hits','evidence','protected' ) ); }
+    }
+
+    /** Show early warnings and table growth. ## OPTIONS [--check] [--json] */
+    public function growth( $args, $assoc ) {
+        $state = ! empty( $assoc['check'] ) ? PFC_Growth::check( true ) : PFC_Growth::state();
+        if ( ! empty( $assoc['json'] ) ) { WP_CLI::log( wp_json_encode( $state, JSON_PRETTY_PRINT ) ); return; }
+        if ( ! $state['checked_at'] ) { WP_CLI::warning( 'No check has run yet. Add --check.' ); return; }
+        foreach ( $state['warnings'] as $w ) { WP_CLI::log( strtoupper( $w['severity'] ) . '  ' . $w['title'] . "\n  " . $w['message'] . "\n  What to do: " . $w['todo'] . "\n" ); }
+        if ( ! $state['warnings'] ) { WP_CLI::success( 'Nothing is heading for trouble.' ); }
+        $rows = array_map( static function ( $t ) { return array( 'table' => $t['name'], 'data' => size_format( $t['used'] ), 'unused' => size_format( $t['free'] ), 'change' => size_format( abs( $t['used_change'] + $t['free_change'] ) ), 'days' => $t['days'], 'owner' => $t['owner'] ); }, array_slice( $state['tables'], 0, 20 ) );
+        if ( $rows ) { WP_CLI\Utils\format_items( 'table', $rows, array( 'table', 'data', 'unused', 'change', 'days', 'owner' ) ); }
     }
 
     /** Stop autoloading an explicit list of options. ## OPTIONS <options> --confirm */

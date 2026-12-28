@@ -234,7 +234,7 @@ final class PFC_Utils {
             // Argument order is positional and load-bearing. The CASE expressions
             // reference the source invariant rather than VALUES(status), because
             // MySQL evaluates ON DUPLICATE KEY UPDATE assignments left to right.
-            $prepared = $wpdb->prepare( $sql, $key, $area, $severity, $title, $message, $impact, $recommendation, $route, $incident_key, $component, $source, $confidence, $run_id, $new_status, $new_status, $now, $now ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+            $prepared = $wpdb->prepare( $sql, $key, $area, $severity, $title, $message, $impact, $recommendation, $route, $incident_key, $component, $source, $confidence, $run_id, $new_status, $now, $now, $new_status ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
             if ( false !== $wpdb->query( $prepared ) ) { return; }
             // The upsert is unavailable (unexpected schema or server rejection);
             // fall through to the explicit path so a finding is never dropped.

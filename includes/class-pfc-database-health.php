@@ -567,7 +567,8 @@ final class PFC_Database_Health {
             'collations' => $collations,
             'total_size' => $total_size,
             'table_count' => count( $table_details ),
-            'tables' => array_slice( $table_details, 0, 75 ),
+            // The largest tables, plus smaller ones that hold a lot of unused space.
+            'tables' => array_merge( array_slice( $table_details, 0, 75 ), array_values( array_filter( array_slice( $table_details, 75 ), static function ( $t ) { return $t['data_free'] >= 100 * PFC_Utils::MB_IN_BYTES; } ) ) ),
         );
     }
 
@@ -1081,9 +1082,7 @@ final class PFC_Database_Health {
             if ( $table['rows_estimate'] > 100000 && $table['engine'] && 0 !== strcasecmp( $table['engine'], 'InnoDB' ) ) {
                 PFC_Utils::issue( 'database', 'warning', 'Large table is not using InnoDB', '<code>' . esc_html( $table['name'] ) . '</code> uses ' . esc_html( $table['engine'] ) . '.', number_format_i18n( $table['rows_estimate'] ) . ' estimated rows', 'Review the plugin/application requirements and consider InnoDB on staging. Do not convert a large production table without a migration plan.' );
             }
-            if ( $table['size'] > 100 * PFC_Utils::MB_IN_BYTES && $table['data_free'] > max( 100 * PFC_Utils::MB_IN_BYTES, $table['size'] * 0.25 ) ) {
-                PFC_Utils::issue( 'database', 'warning', 'Table has substantial reclaimable/fragmented space', '<code>' . esc_html( $table['name'] ) . '</code> reports ' . esc_html( size_format( $table['data_free'] ) ) . ' of free space.', size_format( $table['data_free'] ), 'Investigate churn first. If reclaiming the space is justified, use the Repair Centre maintenance workflow after a verified backup, or WP-CLI/DBA tooling for the largest table.' );
-            }
+            // Unused space is reported by PFC_Growth, per table and with its cause.
             $comment = strtolower( $table['comment'] );
             if ( false !== strpos( $comment, 'crash' ) || false !== strpos( $comment, 'corrupt' ) ) {
                 PFC_Utils::issue( 'database', 'critical', 'Database reports a damaged table', '<code>' . esc_html( $table['name'] ) . '</code>: ' . esc_html( $table['comment'] ), 'Potential data/query failures', 'Open Database Repair Centre, create or select a verified backup, and use the engine-specific guided recovery plan. If Performance Console cannot safely automate the engine recovery, it will show the exact reviewed procedure instead of issuing a generic repair.' );

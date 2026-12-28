@@ -247,22 +247,26 @@ final class PFC_Database_Repair {
             }
         }
 
-        foreach ( array_slice( (array) ( $schema['tables'] ?? array() ), 0, 75 ) as $table ) {
+        foreach ( PFC_Growth::without_shared_space( array_map( static function ( $t ) { return $t + array( 'free' => (int) ( $t['data_free'] ?? 0 ) ); }, (array) ( $schema['tables'] ?? array() ) ) ) as $table ) {
             $size = (int) ( $table['size'] ?? 0 );
-            $free = (int) ( $table['data_free'] ?? 0 );
-            if ( $size < 100 * PFC_Utils::MB_IN_BYTES || $free < max( 100 * PFC_Utils::MB_IN_BYTES, (int) ( $size * 0.25 ) ) ) { continue; }
+            $free = (int) $table['free'];
+            // Judge the unused space itself. A small table with gigabytes of it is the usual case.
+            if ( $free < max( 100 * PFC_Utils::MB_IN_BYTES, (int) ( $size * 0.25 ) ) ) { continue; }
             $engine = strtolower( (string) ( $table['engine'] ?? '' ) );
             $caps = self::engine_capabilities_for_health( $health, $engine );
             if ( empty( $caps['optimize'] ) ) { continue; }
             $large = self::is_large_meta( $table );
-            $engine_note = 'innodb' === $engine ? 'For InnoDB this can rebuild the table/indexes and reclaim file-per-table space; it is not a corruption repair.' : 'This engine supports OPTIMIZE TABLE, but the operation may lock or rebuild data.';
+            $online = 'innodb' === $engine;
+            $engine_note = $online ? 'Rebuilds the table while the site stays online and gives the empty space back to the disk. It stops within 5 seconds, without changing anything, if something is using the table.' : 'This engine supports OPTIMIZE TABLE, but the operation may lock or rebuild data.';
+            foreach ( $plans as $plan ) { if ( $online && 'rebuild_innodb_table' === ( $plan['action'] ?? '' ) && $table['name'] === ( $plan['args']['table'] ?? '' ) ) { continue 2; } }
             $plans[] = array(
                 'id'        => 'optimize-' . md5( $table['name'] ),
-                'title'     => 'Rebuild/optimize ' . $table['name'] . ' (' . (string) ( $table['engine'] ?? '' ) . ')',
-                'action'    => 'optimize_table',
+                'title'     => 'Give back unused space in ' . $table['name'],
+                'action'    => $online ? 'rebuild_innodb_table' : 'optimize_table',
+                'button_label' => 'Rebuild table',
                 'safety'    => $large ? 'cli-review' : 'review',
                 'available' => ! $large,
-                'detail'    => size_format( $free ) . ' reported free/fragmented space.',
+                'detail'    => size_format( $size ) . ' of data, ' . size_format( $free ) . ' unused.',
                 'reason'    => $large ? 'OPTIMIZE can rebuild and lock a large table. Schedule it with host/DBA tooling instead of wp-admin.' : $engine_note . ' Run during low traffic and with a current backup.',
                 'requires_backup' => true,
                 'args'      => array( 'table' => $table['name'] ),
@@ -581,20 +585,36 @@ final class PFC_Database_Repair {
         );
     }
 
+    /**
+     * Remove expired transients from the options table itself.
+     *
+     * delete_transient() only talks to the object cache when one is active, so the rows of an earlier
+     * time without a cache stayed behind while this reported them as deleted.
+     */
+    public static function delete_expired_transient_rows( $limit ) {
+        global $wpdb;
+        $deleted = 0;
+        foreach ( array( '_transient_', '_site_transient_' ) as $prefix ) {
+            $rows = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d ORDER BY option_id ASC LIMIT %d", $wpdb->esc_like( $prefix . 'timeout_' ) . '%', time(), max( 0, $limit - $deleted ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            foreach ( array_chunk( (array) $rows, 100 ) as $chunk ) {
+                $names = array();
+                foreach ( $chunk as $timeout ) { $names[] = $prefix . substr( $timeout, strlen( $prefix . 'timeout_' ) ); $names[] = $timeout; }
+                $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name IN (" . implode( ',', array_fill( 0, count( $names ), '%s' ) ) . ')', $names ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+                // Without an object cache these names may be held in memory by this request or a later one.
+                foreach ( $names as $name ) { wp_cache_delete( $name, 'options' ); }
+                $deleted += count( $chunk );
+            }
+        }
+        if ( $deleted ) { wp_cache_delete( 'notoptions', 'options' ); }
+        return $deleted;
+    }
+
     private static function cleanup_expired_transients( array $args ) {
         global $wpdb;
         $limit = max( 1, min( self::MAX_BATCH, absint( $args['limit'] ?? 500 ) ) );
-        $like = $wpdb->esc_like( '_transient_timeout_' ) . '%';
-        $rows = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d ORDER BY option_id ASC LIMIT %d", $like, time(), $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $deleted = 0;
-        foreach ( (array) $rows as $timeout_name ) {
-            $name = substr( (string) $timeout_name, strlen( '_transient_timeout_' ) );
-            if ( '' === $name ) { continue; }
-            delete_transient( $name );
-            $deleted++;
-        }
+        $deleted = self::delete_expired_transient_rows( $limit );
         self::record_change( 'db_cleanup_transients', 'transients', '', (string) $deleted );
-        return array( 'ok' => true, 'deleted' => $deleted, 'message' => 'Deleted ' . $deleted . ' expired transient(s).' );
+        return array( 'ok' => true, 'deleted' => $deleted, 'message' => 'Deleted ' . $deleted . ' expired transient(s) from the database.' );
     }
 
     private static function cleanup_orphans( array $args ) {
@@ -996,6 +1016,9 @@ final class PFC_Database_Repair {
         $meta = self::table_meta( $health, $table );
         if ( ! $meta ) { return new WP_Error( 'pfc_table_missing', 'Table was not found.' ); }
         $engine = strtolower( (string) ( $meta['engine'] ?? '' ) );
+        // OPTIMIZE TABLE waits for as long as it takes, and every request behind it waits too. The online
+        // rebuild does the same work with a lock limit and checks for open transactions and disk space.
+        if ( 'innodb' === $engine ) { return self::rebuild_innodb_table( $args, $force_large ); }
         $caps = self::engine_capabilities_for_health( $health, $engine );
         if ( empty( $caps['optimize'] ) ) { return new WP_Error( 'pfc_optimize_engine', 'Performance Console does not have a verified OPTIMIZE TABLE path for the ' . ( $meta['engine'] ?? $engine ) . ' storage engine.' ); }
         if ( self::is_large_meta( $meta ) && ! $force_large ) { return new WP_Error( 'pfc_large_table', 'Table exceeds the normal web optimize safety threshold. Use the guided Maintenance Fix workflow, host/DBA tooling, or WP-CLI with --force-large.' ); }
@@ -1156,19 +1179,41 @@ final class PFC_Database_Repair {
         if ( is_wp_error( $busy ) ) { return $busy; }
 
         $sql = 'ALTER TABLE `' . $table . '` FORCE, ALGORITHM=INPLACE, LOCK=NONE';
+        $before = (int) ( $meta['data_free'] ?? 0 );
+        $started = microtime( true );
         $result = self::execute_online_ddl( $sql );
-        if ( is_wp_error( $result ) ) { return $result; }
+        if ( is_wp_error( $result ) ) {
+            if ( false !== stripos( $result->get_error_message(), 'lock wait timeout' ) ) { return new WP_Error( 'pfc_innodb_busy', 'Something was using ' . $table . ', so the rebuild stopped after 5 seconds. Nothing changed. Try again at a quieter moment.' ); }
+            return $result;
+        }
+        $seconds = microtime( true ) - $started;
         $verification = self::post_repair_verify( $table, '' );
         if ( is_wp_error( $verification ) ) { return $verification; }
+        $after = self::unused_space( $table );
         self::record_change( 'db_innodb_table_rebuild', $table, '', $sql );
+        PFC_Growth::check( true );
         return array(
             'ok' => true,
-            'message' => 'Rebuilt InnoDB table ' . $table . ' using an explicit INPLACE/LOCK=NONE operation and completed post-repair verification.',
+            'message' => 'Rebuilt ' . $table . ' in ' . number_format_i18n( $seconds, 1 ) . ' seconds and checked it. ' . ( null !== $after && $before > $after ? 'Unused space went from ' . size_format( $before ) . ' to ' . ( size_format( $after ) ?: '0 B' ) . '.' : '' ),
+            'free_before' => $before,
+            'free_after' => $after,
             'table' => $table,
             'ddl' => $sql,
             'disk_space' => $disk,
             'verification' => $verification,
         );
+    }
+
+    /** Unused space right now, not the figure MySQL 8 keeps for a day. */
+    private static function unused_space( $table ) {
+        global $wpdb;
+        $old = $wpdb->suppress_errors( true );
+        $expiry = $wpdb->get_var( 'SELECT @@SESSION.information_schema_stats_expiry' );
+        if ( null !== $expiry ) { $wpdb->query( 'SET SESSION information_schema_stats_expiry=0' ); }
+        $free = $wpdb->get_var( $wpdb->prepare( 'SELECT DATA_FREE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s', $table ) );
+        if ( null !== $expiry ) { $wpdb->query( 'SET SESSION information_schema_stats_expiry=' . absint( $expiry ) ); }
+        $wpdb->suppress_errors( $old );
+        return null === $free ? null : (int) $free;
     }
 
     private static function build_index_definition( $table, $index ) {
