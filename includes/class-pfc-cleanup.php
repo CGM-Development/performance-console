@@ -710,7 +710,7 @@ final class PFC_Cleanup {
 				break;
 		}
 		set_transient( 'pfc_cleanup_notice_' . get_current_user_id(), $notice, 5 * MINUTE_IN_SECONDS );
-		wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=cleanup' ) );
+		wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=cleanup' ) );
 		exit;
 	}
 
@@ -782,7 +782,7 @@ final class PFC_Cleanup {
 			<?php else : ?><p>None found.</p><?php endif; ?>
 
 			<h3>Give the space back</h3>
-			<p>Deleting rows frees space inside MySQL but does not shrink its files. After a large clean-up, rebuild the tables listed under <a href="<?php echo esc_url( admin_url( 'admin.php?page=pfc&view=database#database-repair-centre' ) ); ?>">Database → Database Repair Centre</a>, at a quiet time.</p>
+			<p>Deleting rows frees space inside MySQL but does not shrink its files. After a large clean-up, rebuild the tables listed under <a href="<?php echo esc_url( admin_url( 'options-general.php?page=pfc&view=database#database-repair-centre' ) ); ?>">Database → Database Repair Centre</a>, at a quiet time.</p>
 
 			<h3>Settings</h3>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="pfc-form-stack">

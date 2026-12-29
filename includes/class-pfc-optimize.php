@@ -91,7 +91,7 @@ final class PFC_Optimize {
 
         self::clear_cache();
         set_transient( 'pfc_optimize_notice_' . get_current_user_id(), $notice, 5 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=optimize' ) );
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=optimize' ) );
         exit;
     }
 

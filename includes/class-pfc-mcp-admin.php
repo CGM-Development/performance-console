@@ -8,7 +8,7 @@ final class PFC_MCP_Admin {
 
     public static function init() {
         add_action( 'admin_menu', static function () {
-            $hook = add_submenu_page( 'pfc', 'MCP server', 'MCP server', 'manage_options', 'pfc-mcp', array( __CLASS__, 'page' ) );
+            $hook = add_options_page( 'Performance Console MCP server', 'Performance MCP', 'manage_options', 'pfc-mcp', array( __CLASS__, 'page' ) );
             add_action( 'load-' . $hook, static function () {
                 wp_enqueue_style( 'pfc-mcp', PFC_URL . 'assets/css/mcp.css', array(), PFC_VERSION );
                 wp_enqueue_style( 'pfc-mcp-activity', PFC_URL . 'assets/css/mcp-activity.css', array( 'pfc-mcp' ), PFC_VERSION );

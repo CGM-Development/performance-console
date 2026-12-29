@@ -4,7 +4,7 @@ Tags: performance, database, query, profiler, diagnostics, slow queries
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.7.1
+Stable tag: 3.7.2
 License: GPLv2 or later
 
 Production-oriented WordPress diagnostics and remediation with database integrity/schema checks, slow-query attribution, plugin fault analysis, cron/cache/server inspection, RUM and production safety gates.
@@ -22,13 +22,16 @@ Deep signed route profiles provide normalized query fingerprints, duplicate/N+1 
 == Installation ==
 
 1. Upload and activate the plugin.
-2. Open Performance in wp-admin.
+2. Open Settings > Performance in wp-admin.
 3. Run a production-safe scan.
 4. Install/verify the MU bootstrap for signed deep diagnostics.
 5. Review Database Repair Centre actions before applying them.
 6. Create and verify a Performance Console database backup before schema/index/repair operations. Large maintenance operations can be run from the guided wp-admin workflow or WP-CLI; CLI remains preferable for the largest tables.
 
 == Changelog ==
+
+= 3.7.2 =
+* Changed: Performance Console and its MCP server now live under Settings in wp-admin. Updated menu links, redirects and installation guidance for the new location.
 
 = 3.7.1 =
 * Fixed: profiling an admin page could stop the page with a critical error. Three of the admin hooks it timed are filters (posts_clauses, posts_results, the_posts), and the action timer used for them dropped the value they pass on. Filters are now timed with timers that return the value unchanged.

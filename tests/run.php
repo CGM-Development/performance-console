@@ -240,10 +240,14 @@ test_case( 'uninstall removes both the pfc and legacy wpi data stores', static f
     assert_same( true, false !== strpos( $source, 'wpi-db-*.sql' ) );
 } );
 
-test_case( 'legacy menu slug redirects to the pfc page', static function (): void {
+test_case( 'legacy menu slug redirects to the settings pfc page', static function (): void {
     $source = (string) file_get_contents( dirname( __DIR__ ) . '/includes/class-pfc-admin.php' );
     assert_same( true, false !== strpos( $source, "'wpi' === \$_GET['page']" ) );
     assert_same( true, false !== strpos( $source, 'add_query_arg' ) );
+    assert_same( true, false !== strpos( $source, 'add_options_page' ) );
+    assert_same( true, false !== strpos( $source, "admin_url( 'options-general.php' )" ) );
+    assert_same( false, strpos( $source, 'admin.php?page=pfc' ) );
+    assert_same( false, strpos( $source, "admin_url('admin.php')" ) );
 } );
 
 test_case( 'legacy wpi database backups stay verifiable after migration', static function (): void {

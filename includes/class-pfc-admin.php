@@ -28,14 +28,14 @@ final class PFC_Admin {
         if ( isset( $_GET['page'] ) && 'wpi' === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             $args = wp_unslash( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             $args['page'] = 'pfc';
-            wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
+            wp_safe_redirect( add_query_arg( $args, admin_url( 'options-general.php' ) ) );
             exit;
         }
-        add_menu_page( 'Performance Console', 'Performance', 'manage_options', 'pfc', array( __CLASS__, 'page' ), 'dashicons-performance', 80 );
+        add_options_page( 'Performance Console', 'Performance', 'manage_options', 'pfc', array( __CLASS__, 'page' ) );
     }
 
     public static function enqueue_admin_assets( $hook ) {
-        if ( 'toplevel_page_pfc' !== $hook ) { return; }
+        if ( 'settings_page_pfc' !== $hook ) { return; }
 
         $css_file = PFC_DIR . 'assets/css/admin.css';
         $ui_file  = PFC_DIR . 'assets/js/admin-ui.js';
@@ -66,7 +66,7 @@ final class PFC_Admin {
         $result = PFC_Database_Backup::delete( $id );
         $message = is_wp_error( $result ) ? $result->get_error_message() : ( $result['message'] ?? 'Backup deleted.' );
         set_transient( 'pfc_backup_notice_' . get_current_user_id(), array( 'ok' => ! is_wp_error( $result ), 'message' => $message ), 10 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=database#database-backups' ) ); exit;
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=database#database-backups' ) ); exit;
     }
     private static function cap() {
         if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'Insufficient permissions.', 'performance-console' ) ); }
@@ -79,7 +79,7 @@ final class PFC_Admin {
         self::cap(); check_admin_referer( 'pfc_scan' );
         $deep = ! empty( $_POST['deep'] );
         PFC_Scanner::scan( $deep, false );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=' . ( $deep ? 'database' : 'overview' ) . '&scanned=1&mode=' . ( $deep ? 'deep' : 'safe' ) . ( $deep ? '#database' : '#overview' ) ) ); exit;
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=' . ( $deep ? 'database' : 'overview' ) . '&scanned=1&mode=' . ( $deep ? 'deep' : 'safe' ) . ( $deep ? '#database' : '#overview' ) ) ); exit;
     }
 
     /** Explicit, nonce-protected diagnostic. No Redis benchmark on normal traffic. */
@@ -91,7 +91,7 @@ final class PFC_Admin {
         $ocp_memory = $ocp_groups && ! empty( $_POST['ocp_group_memory'] );
         $result['object_cache_pro'] = PFC_Object_Cache_Pro::inspect( $ocp_groups, $ocp_memory );
         set_transient( 'pfc_cache_diagnostic_' . get_current_user_id(), $result, 15 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=cache#cache-diagnostics' ) );
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=cache#cache-diagnostics' ) );
         exit;
     }
 
@@ -127,7 +127,7 @@ final class PFC_Admin {
                 set_transient( $key, $old, 15 * MINUTE_IN_SECONDS );
             }
         }
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=cache#pfc-ocp-native-tracking' ) );
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=cache#pfc-ocp-native-tracking' ) );
         exit;
     }
 
@@ -157,7 +157,7 @@ final class PFC_Admin {
             set_transient( 'pfc_cache_profile_previous_' . get_current_user_id(), $previous, 30 * MINUTE_IN_SECONDS );
         }
         set_transient( 'pfc_cache_profile_' . get_current_user_id(), $details, 30 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=cache#cache-request-profile' ) );
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=cache#cache-request-profile' ) );
         exit;
     }
 
@@ -190,7 +190,7 @@ final class PFC_Admin {
         $summary = PFC_Profile_Comparison::summarize( $pairs );
         $summary['captured_at_utc'] = gmdate( 'c' );
         set_transient( 'pfc_cache_mode_comparison_' . get_current_user_id(), $summary, 20 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=cache#pfc-mode-comparison' ) );
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=cache#pfc-mode-comparison' ) );
         exit;
     }
 
@@ -200,7 +200,7 @@ final class PFC_Admin {
         check_admin_referer( 'pfc_http_self_test' );
         $result = PFC_Profiler::http_collector_self_test();
         set_transient( 'pfc_http_self_test_' . get_current_user_id(), $result, 20 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=cache#pfc-http-self-test' ) );
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=cache#pfc-http-self-test' ) );
         exit;
     }
 
@@ -244,7 +244,7 @@ final class PFC_Admin {
     public static function bootstrap_post() {
         self::cap(); check_admin_referer( 'pfc_bootstrap' );
         PFC_Bootstrap::install();
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=overview' ) ); exit;
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=overview' ) ); exit;
     }
 
     public static function expired_transients() {
@@ -255,7 +255,7 @@ final class PFC_Admin {
         $result = PFC_Database_Repair::execute( 'cleanup_expired_transients', array( 'limit' => 1000 ), false );
         self::store_repair_result( $result, 'cleanup_expired_transients' );
         PFC_Scanner::scan( false, false );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=database&dbfixed=1#database-repair-centre' ) ); exit;
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=database&dbfixed=1#database-repair-centre' ) ); exit;
     }
 
     public static function database_fix_post() {
@@ -289,7 +289,7 @@ final class PFC_Admin {
         self::store_repair_result( $result, $action );
         PFC_Scanner::scan( false, false );
         $target = is_wp_error( $result ) && 'pfc_innodb_busy' === $result->get_error_code() ? 'innodb-transaction-manager' : 'database-repair-centre';
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=database&dbfixed=1#' . $target ) ); exit;
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=database&dbfixed=1#' . $target ) ); exit;
     }
 
     private static function store_repair_result( $result, $action ) {
@@ -311,7 +311,7 @@ final class PFC_Admin {
         $probe_meta = array();
         $times = self::timed_probe( $url, '', $runs, $probe_meta );
         set_transient( 'pfc_last_profile_' . get_current_user_id(), array( 'url' => $url, 'times' => $times, 'probe_meta' => $probe_meta, 'at' => time() ), 10 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=profiling&profiled=1#profiling' ) ); exit;
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=profiling&profiled=1#profiling' ) ); exit;
     }
 
     public static function save_capture_post() {
@@ -328,7 +328,7 @@ final class PFC_Admin {
                 : array( 'ok' => true, 'message' => 'Capture armed. Save a post, page, product, or other content item in this browser within ten minutes.' );
         }
         set_transient( 'pfc_save_capture_notice_' . get_current_user_id(), $notice, 10 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=profiling#save-profiling' ) ); exit;
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=profiling#save-profiling' ) ); exit;
     }
 
     public static function plugin_impact_post() {
@@ -366,7 +366,7 @@ final class PFC_Admin {
         $result['comparable'] = self::comparable_probes( $baseline_meta, $without_meta );
         $result = array_merge( $result, PFC_Utils::analyze_paired_impact( $paired_deltas, $result['comparable'] ) );
         set_transient( 'pfc_last_impact_' . get_current_user_id(), $result, 10 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=profiling&impact=1#profiling' ) ); exit;
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=profiling&impact=1#profiling' ) ); exit;
     }
 
     public static function settings_post() {
@@ -389,7 +389,7 @@ final class PFC_Admin {
         $runtime['retention_days'] = $retention;
         $runtime['route_urls'] = array_slice( array_values( array_unique( $route_urls ) ), 0, 8 );
         update_option( 'pfc_runtime', $runtime, true );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=monitoring&settings=1#monitoring' ) ); exit;
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=monitoring&settings=1#monitoring' ) ); exit;
     }
 
     public static function incident_action_post() {
@@ -417,7 +417,7 @@ final class PFC_Admin {
                 PFC_Utils::set_incident_status( $key, 'open' );
                 if ( ! is_wp_error( $capture ) ) { set_transient( 'pfc_save_verify_' . sanitize_key( (string) $capture['capture_id'] ), array( 'key' => $key, 'context' => $context ), 15 * MINUTE_IN_SECONDS ); }
                 set_transient( 'pfc_save_capture_notice_' . get_current_user_id(), is_wp_error( $capture ) ? array( 'ok' => false, 'message' => $capture->get_error_message() ) : array( 'ok' => true, 'message' => sprintf( __( 'Recheck armed for %1$s: content ID %2$d. Use the same editor, content and account. A successful quick save moves the incident to observing, not resolved.', 'performance-console' ), $kind, absint( $context['post_id'] ?? 0 ) ) ), 10 * MINUTE_IN_SECONDS );
-                wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=profiling#save-profiling' ) ); exit;
+                wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=profiling#save-profiling' ) ); exit;
             }
             $route = '';
             foreach ( (array) ( $incident['routes'] ?? array() ) as $candidate ) {
@@ -462,7 +462,7 @@ final class PFC_Admin {
         } else { wp_die( esc_html__( 'Unknown incident action.', 'performance-console' ) ); }
 
         set_transient( 'pfc_incident_notice_' . get_current_user_id(), $message, 10 * MINUTE_IN_SECONDS );
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=findings#findings' ) ); exit;
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=findings#findings' ) ); exit;
     }
 
     private static function own_url( $url ) {
@@ -626,9 +626,9 @@ final class PFC_Admin {
         <div class="pfc-suite-nav-wrap">
         <nav class="pfc-suite-nav" aria-label="<?php esc_attr_e( 'Performance Console sections', 'performance-console' ); ?>">
             <?php foreach ( array( 'overview' => array( 'dashicons-dashboard', __( 'Overview', 'performance-console' ) ), 'findings' => array( 'dashicons-warning', __( 'Incidents', 'performance-console' ) ), 'database' => array( 'dashicons-database', __( 'Database', 'performance-console' ) ), 'cleanup' => array( 'dashicons-trash', __( 'Clean up', 'performance-console' ) ), 'profiling' => array( 'dashicons-chart-area', __( 'Profiling', 'performance-console' ) ), 'monitoring' => array( 'dashicons-chart-line', __( 'Monitoring', 'performance-console' ) ), 'system' => array( 'dashicons-admin-tools', __( 'System', 'performance-console' ) ), 'optimize' => array( 'dashicons-superhero', __( 'Optimize', 'performance-console' ) ), 'cache' => array( 'dashicons-performance', __( 'Cache & Redis', 'performance-console' ) ) ) as $view_slug => $view_meta ): ?>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=pfc&view=' . $view_slug ) . '#' . $view_slug ); ?>" data-pfc-tab="<?php echo esc_attr( $view_slug ); ?>"<?php echo $active_view === $view_slug ? ' aria-current="page"' : ''; ?>><span class="dashicons <?php echo esc_attr( $view_meta[0] ); ?>" aria-hidden="true"></span><?php echo esc_html( $view_meta[1] ); ?><?php if ( 'findings' === $view_slug ): ?> <span class="pfc-nav-count"><?php echo esc_html( $open_issue_total > 999 ? '999+' : (string) $open_issue_total ); ?></span><?php endif; ?></a>
+            <a href="<?php echo esc_url( admin_url( 'options-general.php?page=pfc&view=' . $view_slug ) . '#' . $view_slug ); ?>" data-pfc-tab="<?php echo esc_attr( $view_slug ); ?>"<?php echo $active_view === $view_slug ? ' aria-current="page"' : ''; ?>><span class="dashicons <?php echo esc_attr( $view_meta[0] ); ?>" aria-hidden="true"></span><?php echo esc_html( $view_meta[1] ); ?><?php if ( 'findings' === $view_slug ): ?> <span class="pfc-nav-count"><?php echo esc_html( $open_issue_total > 999 ? '999+' : (string) $open_issue_total ); ?></span><?php endif; ?></a>
             <?php endforeach; ?>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=pfc-mcp' ) ); ?>"><span class="dashicons dashicons-admin-plugins" aria-hidden="true"></span>MCP</a>
+            <a href="<?php echo esc_url( admin_url( 'options-general.php?page=pfc-mcp' ) ); ?>"><span class="dashicons dashicons-admin-plugins" aria-hidden="true"></span>MCP</a>
         </nav>
         <span class="pfc-suite-nav__overflow" aria-hidden="true"><span class="dashicons dashicons-arrow-right-alt2"></span></span>
         </div>
@@ -669,7 +669,7 @@ final class PFC_Admin {
                         </div>
                     <?php endforeach; ?>
                     </div>
-                    <p><a href="<?php echo esc_url( admin_url( 'admin.php?page=pfc&view=findings#findings' ) ); ?>">Review all <?php echo esc_html( number_format_i18n( $open_issue_total ) ); ?> confirmed incidents</a></p>
+                    <p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=pfc&view=findings#findings' ) ); ?>">Review all <?php echo esc_html( number_format_i18n( $open_issue_total ) ); ?> confirmed incidents</a></p>
                 <?php endif; ?>
             </div>
             <div class="pfc-box">
@@ -751,7 +751,7 @@ final class PFC_Admin {
         <h2 id="innodb-transaction-manager">InnoDB Transaction Manager</h2>
         <div class="pfc-box">
         <p>Live transaction controls for DDL-blocking, stuck or idle InnoDB sessions. Performance Console never terminates a connection automatically. A termination interrupts the owning request/session and rolls back its uncommitted work.</p>
-        <p><a class="button" href="<?php echo esc_url(admin_url('admin.php?page=pfc#innodb-transaction-manager')); ?>">Refresh Live Status</a> <small>The table below is read directly from InnoDB on each Performance page load.</small></p>
+        <p><a class="button" href="<?php echo esc_url(admin_url('options-general.php?page=pfc#innodb-transaction-manager')); ?>">Refresh Live Status</a> <small>The table below is read directly from InnoDB on each Performance page load.</small></p>
         <?php if ( empty( $innodb_manager['available'] ) ): ?>
             <p class="pfc-warning"><strong>Transaction details are unavailable.</strong> <?php echo esc_html($innodb_manager['message']??'The database account may not have enough visibility into INFORMATION_SCHEMA/Performance Schema.'); ?></p>
         <?php elseif ( empty( $innodb_manager['transactions'] ) ): ?>
@@ -953,7 +953,7 @@ final class PFC_Admin {
         <section class="pfc-view" data-pfc-view="findings" id="pfc-view-findings">
         <div class="pfc-view-heading"><h2>Performance incidents</h2><p>Review four incidents at a time. Start with the recommended diagnostic, then recheck the same evidence after a guarded change.</p></div>
         <?php if ( $incident_notice ): ?><div class="notice notice-success inline" role="status"><p><?php echo esc_html( $incident_notice ); ?></p></div><?php endif; ?>
-        <form class="pfc-incident-toolbar" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+        <form class="pfc-incident-toolbar" method="get" action="<?php echo esc_url( admin_url( 'options-general.php' ) ); ?>">
             <input type="hidden" name="page" value="pfc"><input type="hidden" name="view" value="findings">
             <label for="pfc-incident-status">Lifecycle status<select id="pfc-incident-status" name="incident_status" data-pfc-submit-change><?php foreach ( array( 'active' => 'Confirmed', 'watching' => 'Watching', 'snoozed' => 'Snoozed', 'resolved' => 'Resolved', 'accepted' => 'Accepted risk', 'all' => 'All incidents' ) as $value => $label ): ?><option value="<?php echo esc_attr( $value ); ?>"<?php selected( $incident_filter, $value ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
             <label for="pfc-incident-severity">Severity<select id="pfc-incident-severity" data-pfc-filter="severity"><option value="">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="warning">Warning</option><option value="info">Info</option></select></label>
@@ -981,7 +981,7 @@ final class PFC_Admin {
                 <?php if ( $routes ): ?><details class="pfc-incident__routes"><summary>View affected routes and evidence <span class="pfc-incident__route-count"><?php echo esc_html( number_format_i18n( count( $routes ) ) ); ?> route(s)</span></summary><div class="pfc-incident__route-content"><ul><?php foreach ( array_slice( $routes, 0, 25 ) as $route ): ?><li><code><?php echo esc_html( $route ); ?></code></li><?php endforeach; ?></ul><?php if(count($routes)>25): ?><p><?php echo esc_html( number_format_i18n( count($routes)-25 ) ); ?> additional route(s) are grouped into this incident.</p><?php endif; ?></div></details><?php endif; ?>
                 <footer class="pfc-incident__actions">
                     <div class="pfc-incident__primary-actions">
-                        <?php if ( 'save' === $incident['area'] ): ?><a class="button button-primary" href="<?php echo esc_url( admin_url('admin.php?page=pfc&view=profiling#save-profiling') ); ?>">Capture another save</a><?php elseif ( $representative ): ?><a class="button button-primary" href="<?php echo esc_url( add_query_arg( array( 'page'=>'pfc','view'=>'profiling','profile_url'=>$representative ), admin_url('admin.php') ) . '#profiling' ); ?>">Profile representative route</a><?php elseif ( 'database' === $incident['area'] ): ?><a class="button button-primary" href="<?php echo esc_url( admin_url('admin.php?page=pfc&view=database#database') ); ?>">Open database diagnostics</a><?php else: ?><a class="button button-primary" href="<?php echo esc_url( admin_url('admin.php?page=pfc&view=profiling#profiling') ); ?>">Open profiling tools</a><?php endif; ?>
+                        <?php if ( 'save' === $incident['area'] ): ?><a class="button button-primary" href="<?php echo esc_url( admin_url('options-general.php?page=pfc&view=profiling#save-profiling') ); ?>">Capture another save</a><?php elseif ( $representative ): ?><a class="button button-primary" href="<?php echo esc_url( add_query_arg( array( 'page'=>'pfc','view'=>'profiling','profile_url'=>$representative ), admin_url('options-general.php') ) . '#profiling' ); ?>">Profile representative route</a><?php elseif ( 'database' === $incident['area'] ): ?><a class="button button-primary" href="<?php echo esc_url( admin_url('options-general.php?page=pfc&view=database#database') ); ?>">Open database diagnostics</a><?php else: ?><a class="button button-primary" href="<?php echo esc_url( admin_url('options-general.php?page=pfc&view=profiling#profiling') ); ?>">Open profiling tools</a><?php endif; ?>
                         <form action="<?php echo esc_url( admin_url('admin-post.php') ); ?>" method="post"><input type="hidden" name="action" value="pfc_incident_action"><input type="hidden" name="incident_key" value="<?php echo esc_attr( $incident['incident_key'] ); ?>"><?php wp_nonce_field( 'pfc_incident_' . $incident['incident_key'] ); ?><button class="button" name="incident_action" value="verify"><?php echo count( $routes ) > 1 ? 'Recheck one route' : 'Recheck now'; ?></button></form>
                     </div>
                     <details class="pfc-incident__manage"><summary>Manage incident<span class="screen-reader-text">: <?php echo esc_html( $incident['title'] ); ?></span></summary><div><form action="<?php echo esc_url( admin_url('admin-post.php') ); ?>" method="post"><input type="hidden" name="action" value="pfc_incident_action"><input type="hidden" name="incident_key" value="<?php echo esc_attr( $incident['incident_key'] ); ?>"><?php wp_nonce_field( 'pfc_incident_' . $incident['incident_key'] ); ?><button class="button" name="incident_action" value="snooze">Snooze 7 days</button><button class="button" name="incident_action" value="resolve">Mark resolved</button><button class="button-link" name="incident_action" value="accept">Accept risk</button></form></div></details>
@@ -1331,9 +1331,9 @@ final class PFC_Admin {
                                             <button class="button">Clean expired transients (bounded)</button>
                                         </form>
                                     <?php elseif ( 'sql' === $finding['action'] || 'cache' === $finding['action'] || 'http' === $finding['action'] ): ?>
-                                        <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=pfc&view=profiling#profiling' ) ); ?>">Open plugin impact A/B testing</a>
+                                        <a class="button" href="<?php echo esc_url( admin_url( 'options-general.php?page=pfc&view=profiling#profiling' ) ); ?>">Open plugin impact A/B testing</a>
                                     <?php elseif ( 'autoload' === $finding['action'] ): ?>
-                                        <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=pfc&view=database#database-repair-centre' ) ); ?>">Review reversible autoload changes</a>
+                                        <a class="button" href="<?php echo esc_url( admin_url( 'options-general.php?page=pfc&view=database#database-repair-centre' ) ); ?>">Review reversible autoload changes</a>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -1513,7 +1513,7 @@ final class PFC_Admin {
                     <?php foreach ( (array) ( $auto['largest'] ?? array() ) as $option ): ?><tr><td><code><?php echo esc_html( (string) ( $option['option_name'] ?? '' ) ); ?></code></td><td><?php echo esc_html( size_format( (int) ( $option['bytes'] ?? 0 ) ) ); ?></td><td><?php echo esc_html( (string) ( $option['autoload'] ?? '' ) ); ?></td></tr><?php endforeach; ?>
                     </tbody></table>
                 </div>
-                <div class="pfc-box"><h3>Recommended next checks</h3><ul><?php foreach ( (array) ( $d['recommendations'] ?? array() ) as $advice ): ?><li><?php echo esc_html( (string) $advice ); ?></li><?php endforeach; ?></ul><p><a href="<?php echo esc_url( admin_url( 'admin.php?page=pfc&view=profiling#profiling' ) ); ?>">Profile a representative uncached page request</a> to examine the remaining 80–100 ms request budget.</p></div>
+                <div class="pfc-box"><h3>Recommended next checks</h3><ul><?php foreach ( (array) ( $d['recommendations'] ?? array() ) as $advice ): ?><li><?php echo esc_html( (string) $advice ); ?></li><?php endforeach; ?></ul><p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=pfc&view=profiling#profiling' ) ); ?>">Profile a representative uncached page request</a> to examine the remaining 80–100 ms request budget.</p></div>
             <?php endif; ?>
             <details class="pfc-advanced-diagnostics" id="advanced-cache-diagnostics"><summary>Advanced request, callback, HTTP, and Object Cache Pro tools</summary><div><p class="description">Open these tools for a controlled deep diagnosis. Signed profiling adds overhead and should be compared with an uninstrumented request.</p><?php echo $cache_advanced_diagnostics; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Captured from the escaped admin templates above. ?></div></details>
         </section>

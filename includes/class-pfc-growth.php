@@ -590,7 +590,7 @@ final class PFC_Growth {
         $to    = is_email( $settings['email_to'] ) ? $settings['email_to'] : get_option( 'admin_email' );
         $lines = array();
         foreach ( $new as $key ) { $w = $state['warnings'][ $key ]; $lines[] = $w['title'] . "\n" . $w['message'] . "\nWhat to do: " . $w['todo']; }
-        $body = implode( "\n\n", $lines ) . "\n\n" . admin_url( 'admin.php?page=pfc&view=database#growth-watch' );
+        $body = implode( "\n\n", $lines ) . "\n\n" . admin_url( 'options-general.php?page=pfc&view=database#growth-watch' );
         /* translators: %s: site name */
         if ( wp_mail( $to, sprintf( __( 'Early warning for %s', 'performance-console' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ), $body ) ) { $state['emailed'] = $current; }
         return $state;
@@ -624,7 +624,7 @@ final class PFC_Growth {
             $result['label']       = $worst['title'];
             $result['status']      = in_array( $worst['severity'], array( 'critical', 'high' ), true ) ? 'critical' : 'recommended';
             $result['description'] = '<p>' . esc_html( $worst['message'] ) . ' ' . esc_html( $worst['todo'] ) . '</p>';
-            $result['actions']     = '<a href="' . esc_url( admin_url( 'admin.php?page=pfc&view=database#growth-watch' ) ) . '">Open Performance Console</a>';
+            $result['actions']     = '<a href="' . esc_url( admin_url( 'options-general.php?page=pfc&view=database#growth-watch' ) ) . '">Open Performance Console</a>';
         }
         return $result;
     }
@@ -655,7 +655,7 @@ final class PFC_Growth {
             self::check( true );
             $done = 'checked';
         }
-        wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=database&growth=' . $done . '#growth-watch' ) );
+        wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=database&growth=' . $done . '#growth-watch' ) );
         exit;
     }
 

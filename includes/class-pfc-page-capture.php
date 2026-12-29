@@ -87,7 +87,7 @@ final class PFC_Page_Capture {
 		$armed = self::arm( wp_unslash( $_POST['page_url'] ?? '' ) );
 		if ( is_wp_error( $armed ) ) {
 			set_transient( 'pfc_page_capture_notice_' . get_current_user_id(), $armed->get_error_message(), 5 * MINUTE_IN_SECONDS );
-			wp_safe_redirect( admin_url( 'admin.php?page=pfc&view=profiling#admin-page-profiling' ) );
+			wp_safe_redirect( admin_url( 'options-general.php?page=pfc&view=profiling#admin-page-profiling' ) );
 			exit;
 		}
 		// Go straight to the page: this visit is the one that is measured.

@@ -1,4 +1,4 @@
-# Performance Console 3.7.1
+# Performance Console 3.7.2
 
 See [MCP setup and agent permissions](MCP.md). The MCP endpoint is disabled by default.
 

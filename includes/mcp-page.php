@@ -2,7 +2,7 @@
 <div class="wrap pcm" data-token="<?php echo esc_attr( wp_create_nonce( 'pfc_mcp_admin' ) ); ?>">
 <header class="pcm-head">
 <div class="pcm-bar"><div class="pcm-logo"><span class="dashicons dashicons-networking" aria-hidden="true"></span></div>
-<div><a class="pcm-back" href="<?php echo esc_url( admin_url( 'admin.php?page=pfc' ) ); ?>">Performance Console</a>
+<div><a class="pcm-back" href="<?php echo esc_url( admin_url( 'options-general.php?page=pfc' ) ); ?>">Performance Console</a>
 <h1>MCP server</h1></div>
 <span class="pcm-badge <?php echo $active ? 'on' : ''; ?>"><?php echo $active ? 'Enabled' : 'Disabled'; ?></span></div>
 <nav aria-label="MCP sections">
